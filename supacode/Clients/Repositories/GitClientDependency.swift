@@ -318,39 +318,65 @@ nonisolated extension GitClientDependency: DependencyKey {
       }
     )
   }
-  // Tests default to "git repository" classification so existing
-  // fixtures that mock `gitClient.worktrees` without creating real
-  // `.git` directories on disk keep exercising the git code path.
-  // Folder-kind tests override this closure explicitly.
   static var testValue: GitClientDependency {
-    var value = liveValue
-    value.isGitRepository = { _ in true }
-    value.rootDirectoryExists = { _ in true }
-    value.worktreeTargetState = { _ in .absent }
-    value.registeredWorktrees = { _ in [] }
-    value.deleteBranch = { _, _, _ in }
-    value.resolveCommit = { _, _ in nil }
-    // Default to a healthy git environment so tests don't shell out to real
-    // `git --version`; the license-gate tests override this explicitly.
-    value.checkGitEnvironment = { nil }
-    value.reconcileSupacodeLocks = { _ in }
-    // Default to "no supaignore" so unstubbed creation tests keep the
-    // unfiltered `wt` copy path and never shell out; filter tests override it.
-    value.resolveSupaignore = { _, _, _, _ in .absent }
-    // No git status probe by default: fixtures with fake `/tmp/...` paths get a
-    // no-op (nil) so the reducer never decorates. Status tests override this.
-    value.fileStatus = { _ in nil }
-    // No ahead/behind probe by default so unstubbed reducer tests never shell out.
-    value.aheadBehind = { _, _ in nil }
-    // Treat fixture worktrees as matching the proposal head so the merged-PR
-    // auto-close tests keep firing; reused-branch tests override this.
-    value.headIsContained = { _, _ in true }
-    // `liveValue` shells out to real `git clone`; a no-op default keeps an
-    // unstubbed test from cloning over the network. Clone tests override this.
-    value.cloneStream = { _, _, _, _ in
-      AsyncThrowingStream { $0.finish() }
-    }
-    return value
+    GitClientDependency(
+      repoRoot: unimplemented("GitClientDependency.repoRoot"),
+      // Tests default to "git repository" classification so existing
+      // fixtures that mock `gitClient.worktrees` without creating real
+      // `.git` directories on disk keep exercising the git code path.
+      // Folder-kind tests override this closure explicitly.
+      isGitRepository: { _ in true },
+      rootDirectoryExists: { _ in true },
+      worktreeTargetState: { _ in .absent },
+      checkGitEnvironment: { nil },
+      worktrees: unimplemented("GitClientDependency.worktrees"),
+      registeredWorktrees: { _ in [] },
+      reconcileSupacodeLocks: { _ in },
+      localBranchNames: unimplemented("GitClientDependency.localBranchNames"),
+      renameBranch: unimplemented("GitClientDependency.renameBranch"),
+      isValidBranchName: unimplemented("GitClientDependency.isValidBranchName", placeholder: true),
+      branchInventory: unimplemented("GitClientDependency.branchInventory"),
+      defaultRemoteBranchRef: unimplemented("GitClientDependency.defaultRemoteBranchRef"),
+      automaticWorktreeBaseRef: unimplemented("GitClientDependency.automaticWorktreeBaseRef", placeholder: nil),
+      ignoredFileCount: unimplemented("GitClientDependency.ignoredFileCount"),
+      untrackedFileCount: unimplemented("GitClientDependency.untrackedFileCount"),
+      resolveSupaignore: { _, _, _, _ in .absent },
+      worktreeCopyPlan: unimplemented("GitClientDependency.worktreeCopyPlan"),
+      copyWorktreeArtifacts: unimplemented(
+        "GitClientDependency.copyWorktreeArtifacts",
+        placeholder: WorktreeArtifactCopier.Outcome(copied: 0, failed: 0, firstErrorDescription: nil)
+      ),
+      createWorktree: unimplemented("GitClientDependency.createWorktree"),
+      createWorktreeStream: unimplemented(
+        "GitClientDependency.createWorktreeStream",
+        placeholder: AsyncThrowingStream<GitWorktreeCreateEvent, Error> { $0.finish() }
+      ),
+      cloneStream: { _, _, _, _ in AsyncThrowingStream { $0.finish() } },
+      deleteBranch: { _, _, _ in },
+      resolveCommit: { _, _ in nil },
+      removeWorktree: unimplemented("GitClientDependency.removeWorktree"),
+      isBareRepository: unimplemented("GitClientDependency.isBareRepository"),
+      branchName: unimplemented("GitClientDependency.branchName", placeholder: nil),
+      lineChanges: unimplemented("GitClientDependency.lineChanges", placeholder: nil),
+      // No ahead/behind probe by default so unstubbed reducer tests never shell out.
+      aheadBehind: { _, _ in nil },
+      rebaseOnto: unimplemented("GitClientDependency.rebaseOnto"),
+      mergeBaseRef: unimplemented("GitClientDependency.mergeBaseRef"),
+      fileStatus: { _ in nil },
+      stageFile: unimplemented("GitClientDependency.stageFile"),
+      unstageFile: unimplemented("GitClientDependency.unstageFile"),
+      discardFile: unimplemented("GitClientDependency.discardFile"),
+      remoteNames: unimplemented("GitClientDependency.remoteNames"),
+      fetchRemote: unimplemented("GitClientDependency.fetchRemote"),
+      remoteInfo: unimplemented("GitClientDependency.remoteInfo", placeholder: nil),
+      gitRemote: unimplemented("GitClientDependency.gitRemote", placeholder: nil),
+      setUpstreamBranch: unimplemented("GitClientDependency.setUpstreamBranch"),
+      unsetUpstreamBranch: unimplemented("GitClientDependency.unsetUpstreamBranch"),
+      upstreamBranchExists: unimplemented("GitClientDependency.upstreamBranchExists"),
+      // Treat fixture worktrees as matching the proposal head so the merged-PR
+      // auto-close tests keep firing; reused-branch tests override this.
+      headIsContained: { _, _ in true }
+    )
   }
 }
 

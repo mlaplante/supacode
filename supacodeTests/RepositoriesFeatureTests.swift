@@ -1971,6 +1971,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: makeState(repositories: [repository])) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.worktrees = { _ in throw UnreachableGitRepository() }
       $0.uuid = .incrementing
       $0.gitClient.isValidBranchName = { _, _ in true }
       $0.gitClient.localBranchNames = { _ in ["main"] }
@@ -2041,6 +2042,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: makeState(repositories: [repository])) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.remoteNames = { _ in [] }
       $0.uuid = .incrementing
       $0.gitClient.localBranchNames = { _ in ["main"] }
       $0.gitClient.isBareRepository = { _ in false }
@@ -2620,6 +2622,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: makeState(repositories: [repository])) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.remoteNames = { _ in [] }
       $0.uuid = .incrementing
       $0.gitClient.localBranchNames = { _ in [] }
       $0.gitClient.isBareRepository = { _ in false }
@@ -2674,6 +2677,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: makeState(repositories: [repository])) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.remoteNames = { _ in [] }
       $0.uuid = .incrementing
       $0.gitClient.localBranchNames = { _ in [] }
       $0.gitClient.isBareRepository = { _ in false }
@@ -2733,6 +2737,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: makeState(repositories: [repository])) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.remoteNames = { _ in [] }
       $0.uuid = .incrementing
       $0.gitClient.localBranchNames = { _ in [] }
       $0.gitClient.isBareRepository = { _ in false }
@@ -2781,6 +2786,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: makeState(repositories: [repository])) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.remoteNames = { _ in [] }
       $0.uuid = .incrementing
       $0.gitClient.localBranchNames = { _ in [] }
       $0.gitClient.isBareRepository = { _ in false }
@@ -2827,6 +2833,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: makeState(repositories: [repository])) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.remoteNames = { _ in [] }
       $0.uuid = .incrementing
       $0.gitClient.localBranchNames = { _ in [] }
       $0.gitClient.isBareRepository = { _ in false }
@@ -2879,6 +2886,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: makeState(repositories: [repository])) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.remoteNames = { _ in [] }
       $0.uuid = .incrementing
       $0.gitClient.localBranchNames = { _ in [] }
       $0.gitClient.isBareRepository = { _ in false }
@@ -2936,6 +2944,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: makeState(repositories: [repository])) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.remoteNames = { _ in [] }
       $0.uuid = .incrementing
       $0.gitClient.localBranchNames = { _ in [] }
       $0.gitClient.isBareRepository = { _ in false }
@@ -2985,6 +2994,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: makeState(repositories: [repository])) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.remoteNames = { _ in [] }
       $0.uuid = .incrementing
       $0.gitClient.localBranchNames = { _ in [] }
       $0.gitClient.isBareRepository = { _ in false }
@@ -3035,6 +3045,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: makeState(repositories: [repository])) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.remoteNames = { _ in [] }
       $0.uuid = .incrementing
       $0.gitClient.localBranchNames = { _ in [] }
       $0.gitClient.isBareRepository = { _ in false }
@@ -3359,6 +3370,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: makeState(repositories: [repository])) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.remoteNames = { _ in [] }
       $0.uuid = .incrementing
       $0.gitClient.localBranchNames = { _ in [] }
       $0.gitClient.isBareRepository = { _ in false }
@@ -3473,6 +3485,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: makeState(repositories: [repository])) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.remoteNames = { _ in [] }
       $0.uuid = .incrementing
       $0.gitClient.localBranchNames = { _ in [] }
       $0.gitClient.isBareRepository = { _ in false }
@@ -3511,6 +3524,8 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: makeState(repositories: [repository])) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.remoteNames = { _ in [] }
+      $0.gitClient.worktrees = { _ in throw UnreachableGitRepository() }
       $0.uuid = .incrementing
       $0.gitClient.localBranchNames = { _ in [] }
       $0.gitClient.isBareRepository = { _ in false }
@@ -4153,6 +4168,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: makeState(repositories: [repository])) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.remoteNames = { _ in [] }
       $0.uuid = .incrementing
       $0.gitClient.localBranchNames = { _ in [] }
       $0.gitClient.isBareRepository = { _ in false }
@@ -4200,6 +4216,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: makeState(repositories: [repository])) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.remoteNames = { _ in [] }
       $0.uuid = .incrementing
       $0.gitClient.localBranchNames = { _ in [] }
       $0.gitClient.isBareRepository = { _ in false }
@@ -4734,6 +4751,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: state) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.worktrees = { _ in throw UnreachableGitRepository() }
       $0.analyticsClient.capture = { _, _ in }
       $0.gitClient.removeWorktree = { _, _ in
         removed.setValue(true)
@@ -7207,6 +7225,8 @@ struct RepositoriesFeatureTests {
     }
     // Exhaustivity is off because `deleteSidebarItemConfirmed` triggers
     // async git operations that require extensive dependency mocking.
+    store.dependencies.gitClient.worktrees = { _ in throw UnreachableGitRepository() }
+    store.dependencies.gitClient.removeWorktree = { worktree, _ in worktree.workingDirectory }
     store.exhaustivity = .off
     let mergedPullRequest = makePullRequest(
       state: .merged,
@@ -7245,6 +7265,8 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: state) {
       RepositoriesFeature()
     }
+    store.dependencies.gitClient.worktrees = { _ in throw UnreachableGitRepository() }
+    store.dependencies.gitClient.removeWorktree = { worktree, _ in worktree.workingDirectory }
     store.exhaustivity = .off
     let mergedPullRequest = makePullRequest(
       state: .merged,
@@ -7711,6 +7733,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: state) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.remoteInfo = { _ in nil }
       $0.continuousClock = TestClock()
       $0.githubIntegration.isAvailable = { true }
       $0.githubCLI.mergePullRequest = { _, _, number, _ in
@@ -7752,6 +7775,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: state) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.remoteInfo = { _ in nil }
       $0.continuousClock = TestClock()
       $0.githubIntegration.isAvailable = { true }
       $0.githubCLI.closePullRequest = { _, _, number in
@@ -9078,6 +9102,8 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: state) {
       RepositoriesFeature()
     }
+    store.dependencies.gitClient.worktrees = { _ in throw UnreachableGitRepository() }
+    store.dependencies.gitClient.removeWorktree = { worktree, _ in worktree.workingDirectory }
     store.dependencies.date = .constant(fixedDate)
     store.exhaustivity = .off
 
@@ -9224,6 +9250,8 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: state) {
       RepositoriesFeature()
     }
+    store.dependencies.gitClient.worktrees = { _ in throw UnreachableGitRepository() }
+    store.dependencies.gitClient.removeWorktree = { worktree, _ in worktree.workingDirectory }
     store.dependencies.date = .constant(fixedDate)
     store.exhaustivity = .off
 
@@ -9324,6 +9352,8 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: state) {
       RepositoriesFeature()
     }
+    store.dependencies.gitClient.worktrees = { _ in throw UnreachableGitRepository() }
+    store.dependencies.gitClient.removeWorktree = { worktree, _ in worktree.workingDirectory }
     store.dependencies.date = .constant(fixedDate)
     store.exhaustivity = .off
 
@@ -9356,6 +9386,8 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: state) {
       RepositoriesFeature()
     }
+    store.dependencies.gitClient.worktrees = { _ in throw UnreachableGitRepository() }
+    store.dependencies.gitClient.removeWorktree = { worktree, _ in worktree.workingDirectory }
     store.dependencies.date = .constant(fixedDate)
     store.exhaustivity = .off
 
@@ -9404,6 +9436,8 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: state) {
       RepositoriesFeature()
     }
+    store.dependencies.gitClient.worktrees = { _ in throw UnreachableGitRepository() }
+    store.dependencies.gitClient.removeWorktree = { worktree, _ in worktree.workingDirectory }
     store.dependencies.date = .constant(fixedDate)
     store.exhaustivity = .off
 
@@ -10064,6 +10098,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: state) {
       RepositoriesFeature()
     }
+    store.dependencies.gitClient.worktrees = { _ in throw UnreachableGitRepository() }
     store.exhaustivity = .off
 
     await store.send(
@@ -13368,6 +13403,7 @@ struct RepositoriesFeatureTests {
     let store = TestStore(initialState: state) {
       RepositoriesFeature()
     } withDependencies: {
+      $0.gitClient.worktrees = { _ in throw UnreachableGitRepository() }
       $0.gitClient.removeWorktree = { worktree, _ in
         removeCalled.setValue(true)
         return await MainActor.run { worktree.workingDirectory }
