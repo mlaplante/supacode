@@ -74,6 +74,22 @@ socket connections fail every command with "Operation not permitted"; that is
 the sandbox, not Supacode. Re-run the command with escalated permissions
 (approve the elevation prompt) or from an unsandboxed shell.
 
+## Gotchas
+
+- Capture the worktree ID with `WT=$(supacode repo worktree-new -r "$REPO_ID")`.
+  The setup script may start an agent in the first tab. For a separate
+  shell, use `TAB_ID=$(supacode tab new -w "$WT")`.
+- `worktree delete` deletes the local branch by default, even if it has
+  unpushed commits. To hide a worktree while keeping the branch and files,
+  use `supacode worktree archive -w "$WT"`.
+- If an ID isn't in `supacode worktree list`, stop retrying deletion.
+  If the directory is gone but the ID is still listed, deleting the entry
+  also closes its running terminals.
+- Remove repositories in the app. The CLI can open and list repositories
+  but cannot remove them.
+- By default, terminal sessions survive quitting Supacode. Close a session
+  you started with `supacode tab close -w "$WT" -t "$TAB_ID"`.
+
 ## Environment
 
 Inside Supacode terminals, these environment variables are set automatically:
@@ -111,7 +127,7 @@ supacode worktree stop [-w <id>] [-c <uuid>] [--background]        # Stop script
 supacode worktree script list [-w <id>]             # List configured scripts (id / kind / name).
 supacode worktree archive [-w <id>] [--background]                 # Archive worktree.
 supacode worktree unarchive [-w <id>] [--background]               # Unarchive worktree.
-supacode worktree delete [-w <id>] [--background]                  # Delete worktree.
+supacode worktree delete [-w <id>] [--background]                  # Delete the worktree and, by default, its local branch.
 supacode worktree pin [-w <id>] [--background]                     # Pin worktree.
 supacode worktree unpin [-w <id>] [--background]                   # Unpin worktree.
 supacode worktree appearance [-w <id>] [--title <title>] [--color <value>]  # Read stored title/tint overrides; flags update them (empty title or color none clears).
@@ -170,13 +186,13 @@ supacode surface list …    # Deprecated: use `supacode tab list`.
 ```
 supacode repo list                                                     # List repository IDs.
 supacode repo open <path>                                              # Open repository.
-supacode repo worktree-new [-r <id>] [--branch <name>] [--base <ref>] [--upstream <ref> | --no-upstream] [--fetch] [--name <folder>] [--location <dir>] [--pin] [--background]  # Create worktree (prints the new worktree ID to stdout; --upstream sets the new branch's tracking branch, --no-upstream clears it; --pin pins it as soon as creation starts, local repositories only).
+supacode repo worktree-new [-r <id>] [--branch <name>] [--base <ref>] [--upstream <ref> | --no-upstream] [--fetch] [--name <folder>] [--location <dir>] [--pin] [--reuse-existing-branch] [--background]  # Create worktree (prints the new worktree ID to stdout; --upstream sets the new branch's tracking branch, --no-upstream clears it; --pin pins it as soon as creation starts, local repositories only; --reuse-existing-branch requires an existing, unused local --branch in a local repository).
 ```
 
 ### Settings
 
 ```
-supacode settings [<section>]        # Open settings (general|notifications|worktrees|developer|shortcuts|scripts|updates|github).
+supacode settings [<section>]        # Open settings (general|notifications|worktrees|developer|shortcuts|scripts|updates|forges).
 supacode settings repo [-r <id>]     # Open repository settings.
 supacode settings repo scripts [-r <id>]  # Open repository Scripts settings.
 ```
@@ -236,6 +252,7 @@ action that would otherwise focus its target (`tab new`, `tab send`,
 | `--ratio` | - | - | The pane's share (0.1 to 0.9) of the nearest split along `--direction`'s axis for `pane resize`. Replaces `--amount`. |
 | `--id` | `-n` | random | UUID for a new tab. |
 | `--focused` | `-f` | - | Print only the focused item in `list` commands. |
+| `--reuse-existing-branch` | - | - | For `repo worktree-new`, `--branch` must name an existing local branch that no worktree has checked out. Local repositories only. Reuse keeps the current commit and tracking and ignores `--base`, `--fetch`, `--upstream` and `--no-upstream`. Deleting the worktree also deletes the branch by default. |
 | `--background` | - | - | Do not move the selection or focus; see Background Mode. |
 | `--surface` | `-s` | `$SUPACODE_SURFACE_ID` | Deprecated. Surface UUID for the deprecated `surface` commands. |
 | `--timeout` | - | app default | Seconds to wait for the app's response; `0` waits indefinitely. |

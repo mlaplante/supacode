@@ -52,7 +52,7 @@ supacode://worktree/<worktree_id>/script/<script_id>/run    # Run a specific scr
 supacode://worktree/<worktree_id>/script/<script_id>/stop   # Stop a specific script by UUID.
 supacode://worktree/<worktree_id>/archive     # Archive the worktree.
 supacode://worktree/<worktree_id>/unarchive   # Unarchive the worktree.
-supacode://worktree/<worktree_id>/delete      # Delete the worktree.
+supacode://worktree/<worktree_id>/delete      # Delete the worktree and, by default, its local branch.
 supacode://worktree/<worktree_id>/pin         # Pin the worktree.
 supacode://worktree/<worktree_id>/unpin       # Unpin the worktree.
 supacode://worktree/<worktree_id>/appearance?title=<title>&color=<value>
@@ -106,13 +106,14 @@ a disambiguation hint, so a surface that moved to another tab still resolves.
 ```
 supacode://repo/open?path=<absolute-path>     # Open a repository.
 supacode://repo/<repo_id>/worktree/new?branch=<name>&base=<ref>&upstream=<ref>&fetch=true&name=<folder>&location=<dir>&pin=true   # Create a worktree (upstream=<ref> sets the new branch's tracking branch, an empty upstream= clears it; pin=true pins it as soon as creation starts, local repositories only).
+supacode://repo/<repo_id>/worktree/new?branch=<name>&reuse-existing-branch=true   # Check out an unused local branch in a local repository. Keeps the commit and tracking. Deleting the worktree deletes its branch by default.
 ```
 
 ## Settings
 
 ```
 supacode://settings                           # Open settings.
-supacode://settings/<section>                 # general|notifications|worktrees|developer|shortcuts|scripts|updates|github.
+supacode://settings/<section>                 # general|notifications|worktrees|developer|shortcuts|scripts|updates|forges.
 supacode://settings/repo/<repo_id>            # Open repository settings.
 supacode://settings/repo/<repo_id>/scripts    # Open repository Scripts settings.
 ```
