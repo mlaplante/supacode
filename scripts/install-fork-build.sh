@@ -18,6 +18,9 @@ trap 'rm -rf "$work"' EXIT
 
 gh release view fork-latest -R "$repo" --json name,body -q '.name + "\n" + .body'
 gh release download fork-latest -R "$repo" -p supacode-fork.app.zip -D "$work"
+# Only accept a zip that this repo's workflow built from main.
+gh attestation verify "$work/supacode-fork.app.zip" -R "$repo" \
+  --signer-workflow "$repo/.github/workflows/fork-build.yml" --source-ref refs/heads/main
 ditto -x -k "$work/supacode-fork.app.zip" "$work/app"
 src="$work/app/supacode.app"
 codesign --verify --deep --strict "$src"

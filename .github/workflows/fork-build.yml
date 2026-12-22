@@ -18,11 +18,13 @@ concurrency:
 
 jobs:
   build:
-    if: github.repository != 'supabitapp/supacode'
+    if: github.repository != 'supabitapp/supacode' && github.ref == 'refs/heads/main'
     runs-on: macos-26
     timeout-minutes: 350
     permissions:
-      contents: write
+      contents: read
+    outputs:
+      version: ${{ steps.package.outputs.version }}
     env:
       MISE_HTTP_TIMEOUT: 120
       MISE_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -30,6 +32,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           submodules: recursive
+          persist-credentials: false
       - uses: ./.github/actions/setup-macos
       # Official builds use an epoch build number; match it so Sparkle does not
       # treat the official build of the same version as an update to this one.
@@ -46,21 +49,46 @@ jobs:
         env:
           XCODEBUILD_FLAGS: ARCHS=arm64
       - name: Package
+        id: package
         run: |
           set -euo pipefail
           codesign --verify --deep --strict /Applications/supacode.app
           ditto -c -k --sequesterRsrc --keepParent /Applications/supacode.app build/supacode-fork.app.zip
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/supacode.app/Contents/Info.plist)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: fork-build
+          path: build/supacode-fork.app.zip
+          if-no-files-found: error
+
+  # Write access lives here, away from the build's third-party code.
+  publish:
+    needs: [build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: fork-build
+      # The install script refuses a zip without this provenance.
+      - uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: supacode-fork.app.zip
       - name: Publish rolling release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           set -euo pipefail
-          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/supacode.app/Contents/Info.plist)"
-          notes="Unofficial, ad hoc signed build of $version from $GITHUB_SHA."
+          notes="Unofficial, ad hoc signed build of $VERSION from $GITHUB_SHA."
           if ! gh release view fork-latest >/dev/null 2>&1; then
             gh release create fork-latest --prerelease --target "$GITHUB_SHA" --title "Fork build" --notes "$notes"
           fi
-          gh release upload fork-latest build/supacode-fork.app.zip --clobber
+          gh release upload fork-latest supacode-fork.app.zip --clobber
           gh api -X PATCH "repos/$GH_REPO/git/refs/tags/fork-latest" -f sha="$GITHUB_SHA" -F force=true >/dev/null
-          gh release edit fork-latest --prerelease --title "Fork build $version" --notes "$notes"
+          gh release edit fork-latest --prerelease --title "Fork build $VERSION" --notes "$notes"
