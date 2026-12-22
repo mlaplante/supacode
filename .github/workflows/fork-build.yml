@@ -1,0 +1,66 @@
+name: fork-build
+
+# Builds an ad hoc signed Release app for forks, which have none of the signing
+# secrets or depot runners `main.yml` needs, and publishes it to a rolling
+# prerelease. Install it with ./scripts/install-fork-build.sh.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - apps/supacode.sh/**
+      - "**/*.md"
+  workflow_dispatch: {}
+
+# Only the newest commit is worth publishing.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.repository != 'supabitapp/supacode'
+    runs-on: macos-26
+    timeout-minutes: 350
+    permissions:
+      contents: write
+    env:
+      MISE_HTTP_TIMEOUT: 120
+      MISE_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup-macos
+      # Official builds use an epoch build number; match it so Sparkle does not
+      # treat the official build of the same version as an update to this one.
+      - name: Set build number
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          echo "CURRENT_PROJECT_VERSION = $(date +%s)" > build/ForkOverrides.xcconfig
+          echo "XCODE_XCCONFIG_FILE=$PWD/build/ForkOverrides.xcconfig" >> "$GITHUB_ENV"
+      # Installs into the runner's /Applications, reusing the ad hoc re-sign step.
+      # Apple Silicon only: a universal build compiles everything twice.
+      - name: Build and sign
+        run: make install-release-build
+        env:
+          XCODEBUILD_FLAGS: ARCHS=arm64
+      - name: Package
+        run: |
+          set -euo pipefail
+          codesign --verify --deep --strict /Applications/supacode.app
+          ditto -c -k --sequesterRsrc --keepParent /Applications/supacode.app build/supacode-fork.app.zip
+      - name: Publish rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/supacode.app/Contents/Info.plist)"
+          notes="Unofficial, ad hoc signed build of $version from $GITHUB_SHA."
+          if ! gh release view fork-latest >/dev/null 2>&1; then
+            gh release create fork-latest --prerelease --target "$GITHUB_SHA" --title "Fork build" --notes "$notes"
+          fi
+          gh release upload fork-latest build/supacode-fork.app.zip --clobber
+          gh api -X PATCH "repos/$GH_REPO/git/refs/tags/fork-latest" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+          gh release edit fork-latest --prerelease --title "Fork build $version" --notes "$notes"
