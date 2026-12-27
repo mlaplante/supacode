@@ -2,7 +2,7 @@ name: fork-build
 
 # Builds an ad hoc signed Release app for forks, which have none of the signing
 # secrets or depot runners `main.yml` needs, and publishes it to a rolling
-# prerelease. Install it with ./scripts/install-fork-build.sh.
+# prerelease, as a DMG and as the zip ./scripts/install-fork-build.sh installs.
 on:
   push:
     branches: [main]
@@ -56,10 +56,29 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent /Applications/supacode.app build/supacode-fork.app.zip
           version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /Applications/supacode.app/Contents/Info.plist)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build DMG
+        run: |
+          set -euo pipefail
+          staging="$(mktemp -d)"
+          ditto /Applications/supacode.app "$staging/supacode.app"
+          ln -s /Applications "$staging/Applications"
+          # hdiutil fails now and then with "Resource busy" on hosted runners.
+          for attempt in 1 2 3; do
+            hdiutil create -volname Supacode -srcfolder "$staging" -format UDZO -ov build/supacode-fork.dmg && break
+            [ "$attempt" -lt 3 ] || exit 1
+            sleep 10
+          done
+          # Check the app as someone opening the DMG would get it.
+          mountpoint="$(mktemp -d)"
+          hdiutil attach build/supacode-fork.dmg -nobrowse -readonly -mountpoint "$mountpoint"
+          codesign --verify --deep --strict "$mountpoint/supacode.app"
+          hdiutil detach "$mountpoint" || hdiutil detach "$mountpoint" -force
       - uses: actions/upload-artifact@v6
         with:
           name: fork-build
-          path: build/supacode-fork.app.zip
+          path: |
+            build/supacode-fork.app.zip
+            build/supacode-fork.dmg
           if-no-files-found: error
 
   # Write access lives here, away from the build's third-party code.
@@ -77,7 +96,9 @@ jobs:
       # The install script refuses a zip without this provenance.
       - uses: actions/attest-build-provenance@v3
         with:
-          subject-path: supacode-fork.app.zip
+          subject-path: |
+            supacode-fork.app.zip
+            supacode-fork.dmg
       - name: Publish rolling release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -89,6 +110,6 @@ jobs:
           if ! gh release view fork-latest >/dev/null 2>&1; then
             gh release create fork-latest --prerelease --target "$GITHUB_SHA" --title "Fork build" --notes "$notes"
           fi
-          gh release upload fork-latest supacode-fork.app.zip --clobber
+          gh release upload fork-latest supacode-fork.app.zip supacode-fork.dmg --clobber
           gh api -X PATCH "repos/$GH_REPO/git/refs/tags/fork-latest" -f sha="$GITHUB_SHA" -F force=true >/dev/null
           gh release edit fork-latest --prerelease --title "Fork build $VERSION" --notes "$notes"

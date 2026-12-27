@@ -1,0 +1,61 @@
+name: fork-build-retry
+
+# GitHub drops a job after about 15 minutes when it has no free hosted Mac, so a
+# fork-build can fail without ever starting. This runs it again until a Mac takes
+# it. A build that did start and failed is left alone.
+on:
+  workflow_run:
+    workflows: [fork-build]
+    types: [completed]
+
+# One loop follows every later attempt of a run, so a second one only queues.
+concurrency:
+  group: ${{ github.workflow }}
+
+jobs:
+  retry:
+    if: github.repository != 'supabitapp/supacode' && github.event.workflow_run.conclusion != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      actions: write
+      checks: read
+    steps:
+      - name: Run the build again until a Mac takes it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          MAX_ATTEMPTS: 12
+        run: |
+          set -euo pipefail
+          run="repos/$GH_REPO/actions/runs/$RUN_ID"
+          while true; do
+            read -r status conclusion attempt < <(gh api "$run" --jq '"\(.status) \(.conclusion) \(.run_attempt)"')
+            if [ "$status" != completed ]; then
+              sleep 60
+              continue
+            fi
+            if [ "$conclusion" = success ]; then
+              echo "Attempt $attempt passed."
+              exit 0
+            fi
+            newest="$(gh api "repos/$GH_REPO/actions/workflows/fork-build.yml/runs?per_page=1" --jq '.workflow_runs[0].id')"
+            if [ "$newest" != "$RUN_ID" ]; then
+              echo "A newer build, $newest, replaced this one."
+              exit 0
+            fi
+            job="$(gh api "$run/attempts/$attempt/jobs" --jq '.jobs[] | select(.name == "build") | .id')"
+            messages="$(gh api "repos/$GH_REPO/check-runs/$job/annotations" --jq '.[].message')"
+            if ! grep -q "was not acquired by Runner" <<< "$messages"; then
+              echo "Attempt $attempt did not fail for want of a Mac, so it needs a person to look."
+              exit 0
+            fi
+            if [ "$attempt" -ge "$MAX_ATTEMPTS" ]; then
+              echo "::error::No Mac was free in $attempt attempts. Run fork-build again later."
+              exit 1
+            fi
+            echo "No Mac took attempt $attempt. Running it again."
+            gh api -X POST "$run/rerun-failed-jobs" > /dev/null
+            sleep 60
+          done
